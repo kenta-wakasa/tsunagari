@@ -8,7 +8,6 @@ struct TsunagariTechoApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
-                .task { store.load() }
         }
     }
 }

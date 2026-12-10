@@ -28,14 +28,16 @@ struct Person: Codable, Identifiable, Hashable {
     var displaySubtitle: String { [company, role].filter { !$0.isEmpty }.joined(separator: " · ") }
 }
 
+@MainActor
 final class PeopleStore: ObservableObject {
     @Published var people: [Person] = []
     private let fileURL: URL
 
-    init() {
-        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    init(storageURL: URL? = nil) {
+        let directory = storageURL?.deletingLastPathComponent() ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        fileURL = directory.appendingPathComponent("people.json")
+        fileURL = storageURL ?? directory.appendingPathComponent("people.json")
+        load()
     }
 
     func load() {
