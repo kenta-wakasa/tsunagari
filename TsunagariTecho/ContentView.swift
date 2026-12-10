@@ -32,7 +32,7 @@ struct HomeView: View {
     @State private var query = ""
     @State private var tag = "すべて"
 
-    var filtered: [Person] { store.people.filter { person in let text = [person.name, person.company, person.role, person.note, person.tags.joined()].joined().localizedCaseInsensitiveContains(query); return text && (tag == "すべて" || person.tags.contains(tag)) } }
+    var filtered: [Person] { store.people.filter { person in let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines); let searchableText = [person.name, person.company, person.role, person.note, person.tags.joined()].joined(); let matchesQuery = keyword.isEmpty || searchableText.localizedCaseInsensitiveContains(keyword); return matchesQuery && (tag == "すべて" || person.tags.contains(tag)) } }
 
     var body: some View {
         NavigationStack {
