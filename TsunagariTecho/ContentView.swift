@@ -47,7 +47,7 @@ struct HomeView: View {
                     if filtered.isEmpty { ContentUnavailableView("まだ見つかりません", systemImage: "person.crop.circle.badge.questionmark", description: Text("別のキーワードやタグを試してください。")) }
                 }.padding(20)
             }.background(paper).navigationBarHidden(true)
-            .overlay(alignment: .bottomTrailing) { Button { selectedPerson = nil; showingEditor = true } label: { Image(systemName: "plus").font(.title2.bold()).foregroundStyle(green).frame(width: 58, height: 58).background(lime, in: RoundedRectangle(cornerRadius: 19)).shadow(radius: 12, y: 5) }.padding(22) }
+            .overlay(alignment: .bottomTrailing) { Button { selectedPerson = nil; showingEditor = true } label: { Image(systemName: "plus").font(.title2.bold()).foregroundStyle(green).frame(width: 58, height: 58).background(lime, in: RoundedRectangle(cornerRadius: 19)).shadow(radius: 12, y: 5) }.accessibilityIdentifier("add-person").padding(22) }
         }
     }
 }
