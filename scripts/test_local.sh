@@ -9,6 +9,6 @@ xcodebuild test \
   -project "${ROOT_DIR}/TsunagariTecho.xcodeproj" \
   -scheme TsunagariTechoTests \
   -sdk iphonesimulator \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation),OS=17.5' \
   -derivedDataPath "${DERIVED_DATA}" \
   CODE_SIGNING_ALLOWED=NO
