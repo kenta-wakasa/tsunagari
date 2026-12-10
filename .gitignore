@@ -1,0 +1,12 @@
+.build/
+private_keys/
+*.p8
+*.p12
+*.cer
+*.key
+AuthKey_*.p8
+*.mobileprovision
+DerivedData/
+.DS_Store
+*.xcarchive
+xcuserdata/
