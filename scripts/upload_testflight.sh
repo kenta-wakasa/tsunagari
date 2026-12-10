@@ -16,6 +16,7 @@ SIGNING_STYLE="${SIGNING_STYLE:-Automatic}"
 SIGNING_CERTIFICATE="${SIGNING_CERTIFICATE:-}"
 PROVISIONING_PROFILE_SPECIFIER="${PROVISIONING_PROFILE_SPECIFIER:-}"
 EXPORT_SIGNING_STYLE="${EXPORT_SIGNING_STYLE:-automatic}"
+BUILD_NUMBER="${BUILD_NUMBER:-${GITHUB_RUN_NUMBER:-1}}"
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="${ROOT_DIR}/.build/testflight"
@@ -40,6 +41,7 @@ xcodebuild archive \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE_PATH" \
   DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+  CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   "${XCODE_SIGNING_ARGS[@]}" \
   -allowProvisioningUpdates
 
