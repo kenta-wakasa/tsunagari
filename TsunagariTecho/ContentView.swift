@@ -17,11 +17,10 @@ struct ContentView: View {
     @EnvironmentObject private var store: PeopleStore
     @State private var tab = 0
     @State private var showingEditor = false
-    @State private var selectedPerson: Person?
 
     var body: some View {
         TabView(selection: $tab) {
-            HomeView(selectedPerson: $selectedPerson, showingEditor: $showingEditor)
+            HomeView(showingEditor: $showingEditor)
                 .tabItem { Label("一覧", systemImage: "person.2.fill") }.tag(0)
             NetworkView().tabItem { Label("関係性", systemImage: "circle.grid.3x3.fill") }.tag(1)
             EpisodesView().tabItem { Label("記録", systemImage: "text.book.closed.fill") }.tag(2)
@@ -29,17 +28,13 @@ struct ContentView: View {
         }
         .tint(Design.accent)
         .sheet(isPresented: $showingEditor) {
-            PersonEditor(person: selectedPerson).environmentObject(store)
-        }
-        .onChange(of: selectedPerson) { _, value in
-            if value != nil { showingEditor = true }
+            PersonEditor(person: nil).environmentObject(store)
         }
     }
 }
 
 struct HomeView: View {
     @EnvironmentObject private var store: PeopleStore
-    @Binding var selectedPerson: Person?
     @Binding var showingEditor: Bool
     @State private var query = ""
     @State private var tag = "すべて"
@@ -60,24 +55,20 @@ struct HomeView: View {
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        HomeHeader()
-                        SummaryHero(count: store.people.count)
+                        Text("つながり手帳").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                         SearchField(text: $query)
-                        TagPicker(tags: store.tags, selection: $tag)
+                        if !store.tags.isEmpty { TagPicker(tags: store.tags, selection: $tag) }
                         SectionHeader(title: "あなたのつながり", count: filtered.count) {
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) { sortRecent.toggle() }
                             } label: {
-                                Label(sortRecent ? "最近会った順" : "名前順", systemImage: sortRecent ? "clock" : "textformat.abc")
+                                Label(sortRecent ? "登録が新しい順" : "名前順", systemImage: sortRecent ? "clock" : "textformat.abc")
                                     .font(.subheadline.weight(.semibold))
                             }
                             .foregroundStyle(Design.accent)
-                            .accessibilityLabel(sortRecent ? "最近会った順で表示中" : "名前順で表示中")
+                            .accessibilityLabel(sortRecent ? "登録が新しい順で表示中" : "名前順で表示中")
                         }
-                        PeopleGrid(people: filtered, hasPeople: !store.people.isEmpty, query: query, tag: tag) { person in
-                            selectedPerson = person
-                        } addPerson: {
-                            selectedPerson = nil
+                        PeopleGrid(people: filtered, hasPeople: !store.people.isEmpty, query: query, tag: tag) {
                             showingEditor = true
                         } clearFilters: {
                             withAnimation(.easeInOut(duration: 0.2)) {
@@ -94,12 +85,11 @@ struct HomeView: View {
                 .background(Design.canvas)
 
                 Button {
-                    selectedPerson = nil
                     showingEditor = true
                 } label: {
                     Image(systemName: "plus")
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(Design.accent)
+                        .foregroundStyle(Color.black)
                         .frame(width: 58, height: 58)
                         .background(Design.accentSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .shadow(color: .black.opacity(0.16), radius: 14, y: 7)
@@ -111,54 +101,6 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
-    }
-}
-
-private struct HomeHeader: View {
-    var body: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("LOCAL RELATIONSHIP LOG")
-                    .font(.caption2.weight(.bold))
-                    .tracking(1.4)
-                    .foregroundStyle(Design.accent)
-                Text("つながり手帳 ✳")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-            }
-            Spacer()
-            Image(systemName: "lock.shield.fill")
-                .font(.title3)
-                .foregroundStyle(Design.accent)
-                .accessibilityLabel("端末内に保存")
-        }
-    }
-}
-
-private struct SummaryHero: View {
-    let count: Int
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("関係を、育てる。")
-                    .font(.title2.weight(.bold))
-                Text("会った人、交わした言葉、\n忘れたくない温度まで。")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.82))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(count)")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                Text("人のつながり")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.82))
-            }
-        }
-        .padding(22)
-        .foregroundStyle(.white)
-        .background(Design.accent, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
 
@@ -229,7 +171,6 @@ private struct PeopleGrid: View {
     let hasPeople: Bool
     let query: String
     let tag: String
-    let onSelect: (Person) -> Void
     let addPerson: () -> Void
     let clearFilters: () -> Void
 
@@ -237,9 +178,9 @@ private struct PeopleGrid: View {
         if people.isEmpty {
             EmptyPeopleState(hasPeople: hasPeople, query: query, tag: tag, addPerson: addPerson, clearFilters: clearFilters)
         } else {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
+            LazyVStack(spacing: 10) {
                 ForEach(people) { person in
-                    Button { onSelect(person) } label: { PersonCard(person: person) }
+                    NavigationLink { PersonDetail(id: person.id) } label: { PersonCard(person: person) }
                         .buttonStyle(.plain)
                 }
             }
@@ -291,12 +232,13 @@ struct PersonCard: View {
                 Avatar(person: person)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(person.name).font(.subheadline.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(person.displaySubtitle.isEmpty ? "プロフィール未登録" : person.displaySubtitle)
+                    if !person.displaySubtitle.isEmpty { Text(person.displaySubtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(2) }
                 }
                 Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
             }
             if !person.tags.isEmpty {
                 HStack(spacing: 5) {
@@ -305,16 +247,63 @@ struct PersonCard: View {
                     }
                 }
             }
-            Divider()
-            Text(person.episodes.last?.title ?? (person.note.isEmpty ? "まだエピソードがありません" : person.note))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
+
         }
         .padding(15)
-        .frame(maxWidth: .infinity, minHeight: 165, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
         .background(Design.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Design.border))
+    }
+}
+
+private struct PersonDetail: View {
+    let id: UUID
+    @EnvironmentObject private var store: PeopleStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+
+    var body: some View {
+        Group {
+            if let person = store.people.first(where: { $0.id == id }) {
+                List {
+                    Section {
+                        HStack {
+                            Avatar(person: person)
+                            VStack(alignment: .leading) {
+                                Text(person.name).font(.title2.bold())
+                                if !person.displaySubtitle.isEmpty { Text(person.displaySubtitle).foregroundStyle(.secondary) }
+                            }
+                        }
+                        if !person.tags.isEmpty { LabeledContent("タグ", value: person.tags.joined(separator: "、")) }
+                    }
+                    if !person.phone.isEmpty || !person.email.isEmpty || !person.location.isEmpty {
+                        Section("連絡先") {
+                            if !person.phone.isEmpty { LabeledContent("電話", value: person.phone) }
+                            if !person.email.isEmpty { LabeledContent("メール", value: person.email) }
+                            if !person.location.isEmpty { LabeledContent("場所", value: person.location) }
+                        }.textSelection(.enabled)
+                    }
+                    if !person.note.isEmpty { Section("メモ") { Text(person.note) } }
+                    Section("エピソード") {
+                        if person.episodes.isEmpty { Text("まだエピソードがありません").foregroundStyle(.secondary) }
+                        ForEach(person.episodes.sorted { $0.date > $1.date }) { episode in
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(episode.date, style: .date).font(.caption).foregroundStyle(.secondary)
+                                Text(episode.title).font(.headline)
+                                Text(episode.text)
+                            }
+                        }
+                    }
+                }
+                .toolbar { Button("編集") { editing = true } }
+                .sheet(isPresented: $editing) { PersonEditor(person: person) }
+            } else {
+                Color.clear.onAppear { dismiss() }
+            }
+        }
+        .navigationTitle("プロフィール")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 
@@ -350,11 +339,13 @@ struct NetworkView: View {
                     Text("タグから見る").font(.headline)
                     ForEach(store.tags, id: \.self) { tag in
                         let count = store.people.filter { $0.tags.contains(tag) }.count
-                        HStack(spacing: 10) {
+                        NavigationLink { List(store.people.filter { $0.tags.contains(tag) }) { person in
+                            NavigationLink { PersonDetail(id: person.id) } label: { PersonCard(person: person) }
+                        }.navigationTitle(tag).toolbar(.visible, for: .navigationBar) } label: { HStack(spacing: 10) {
                             Text(tag).font(.subheadline.weight(.semibold)).frame(minWidth: 70, alignment: .leading)
                             ProgressView(value: Double(count), total: Double(max(store.people.count, 1))).tint(Design.accent)
                             Text("\(count)").font(.caption.monospaced()).foregroundStyle(.secondary).frame(width: 24)
-                        }
+                        }.frame(minHeight: 44) }
                     }
                 }
                 .padding(18)
@@ -376,7 +367,7 @@ struct EpisodesView: View {
             } else {
                 ForEach(episodes, id: \.1.id) { person, episode in
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack { Text(episode.date, style: .date); Spacer(); Text(person.name) }.font(.caption).foregroundStyle(.secondary)
+                        HStack { Text(episode.date, style: .date); Spacer(); NavigationLink(person.name) { PersonDetail(id: person.id) } }.font(.caption).foregroundStyle(.secondary)
                         Text(episode.title).font(.headline)
                         Text(episode.text).font(.subheadline).foregroundStyle(.secondary)
                     }
